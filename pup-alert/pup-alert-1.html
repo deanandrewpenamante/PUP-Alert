@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>PUP-ALERT · PUP Calauan</title>
+<meta name="claude:search" content="Working prototype of PUP-ALERT, a campus incident reporting and emergency response system for PUP Calauan. Report incidents or press SOS, watch a live incident board with auto-escalation, send campus broadcasts, run an evacuation roll call, and view analytics. Resembles an incident command dashboard.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#faf7f4;--card:#fff;--ink:#241a1c;--mute:#6f6366;--line:#e6dcd8;--maroon:#7a1424;--gold:#e0a526;--red:#c62828;--amber:#b86e00;--green:#1b7a45;--blue:#1f5fa8;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#1a1214;--card:#251a1d;--ink:#f3eaea;--mute:#b3a3a6;--line:#3a2a2e;--maroon:#d4566a;--gold:#e8b53c;--red:#ef6a6a;--amber:#e8a13c;--green:#52c283;--blue:#6aa8ee}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#1a1214;--card:#251a1d;--ink:#f3eaea;--mute:#b3a3a6;--line:#3a2a2e;--maroon:#d4566a;--gold:#e8b53c;--red:#ef6a6a;--amber:#e8a13c;--green:#52c283;--blue:#6aa8ee}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:#7a1424;color:#fff;padding:14px 16px;border-bottom:4px solid #e0a526}
+header h1{margin:0;font-size:1.35rem;letter-spacing:.02em}
+header p{margin:2px 0 0;font-size:.85rem;opacity:.85}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:4px;overflow-x:auto;background:var(--card);border-bottom:1px solid var(--line);padding:6px 10px}
+.bar button{flex:none;border:0;background:none;color:var(--mute);font:inherit;font-weight:600;padding:8px 14px;border-radius:8px;cursor:pointer}
+.bar button[aria-selected="true"]{background:var(--maroon);color:#fff}
+button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+main{max-width:980px;margin:0 auto;padding:16px}
+section[hidden]{display:none}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:14px}
+h2{margin:0 0 10px;font-size:1.15rem}
+label{display:block;font-weight:600;font-size:.9rem;margin:10px 0 4px}
+select,input,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:560px){.row{grid-template-columns:1fr}}
+.btn{border:0;border-radius:8px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer;background:var(--maroon);color:#fff}
+.btn.alt{background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.btn.ok{background:var(--green);color:#fff}.btn.go{background:var(--blue);color:#fff}
+.btn:disabled{opacity:.4;cursor:default}
+.sos{width:100%;padding:18px;font-size:1.2rem;background:var(--red);color:#fff;border:0;border-radius:10px;font-weight:800;cursor:pointer;margin-bottom:14px}
+.inc{border-left:6px solid var(--line)}
+.inc.new{border-left-color:var(--red)}.inc.ack{border-left-color:var(--amber)}.inc.way{border-left-color:var(--blue)}.inc.done{border-left-color:var(--green);opacity:.75}
+.inc.pulse.new{animation:p 1.4s infinite}
+@keyframes p{50%{box-shadow:0 0 0 4px rgba(198,40,40,.3)}}
+@media(prefers-reduced-motion:reduce){.inc.pulse.new{animation:none}}
+.top{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--line);color:var(--ink)}
+.tag.red{background:var(--red);color:#fff}
+.meta{color:var(--mute);font-size:.88rem;margin:4px 0}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+details{margin-top:8px;font-size:.85rem;color:var(--mute)}
+.chan{font-size:.8rem;color:var(--mute)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:1.7rem;color:var(--maroon)}
+.barrow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:.9rem}
+.barrow span.n{width:150px;flex:none}.barrow i{display:block;height:14px;background:var(--maroon);border-radius:4px;min-width:3px}
+.bc{background:#fff3d6;color:#4a3300;border:2px solid var(--gold);border-radius:10px;padding:12px;margin-bottom:12px;font-weight:600}
+.stu{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.empty{color:var(--mute);text-align:center;padding:18px}
+[hidden]{display:none!important}
+.student #board .acts,.student #stats,.student #rolebox{display:none}
+.who{display:flex;align-items:center;gap:10px;font-size:.9rem}
+.login{max-width:380px;margin:28px auto}
+.err{color:var(--red);font-weight:600;min-height:1.4em}
+body{background:radial-gradient(1000px 420px at 95% -8%,rgba(224,165,38,.16),transparent 60%),var(--bg)}
+header{background:#7a1424;border-bottom:3px solid #e0a526;box-shadow:none;padding:14px 20px}
+header h1{display:flex;align-items:center;gap:10px}
+header p{font-size:.8rem;margin-left:46px;margin-top:0}
+.bar{top:8px;margin:12px auto 0;width:calc(100% - 24px);max-width:980px;border:1px solid var(--line);border-radius:14px;box-shadow:0 4px 14px rgba(60,20,30,.1);padding:6px}
+.bar button{border-radius:10px;transition:background .2s,color .2s}
+.bar button:hover{background:var(--line);color:var(--ink)}
+.bar button[aria-selected="true"]{background:linear-gradient(135deg,#8c1a2d,#6a1020);color:#fff;box-shadow:0 3px 8px rgba(122,20,36,.35)}
+.card{border-radius:16px;box-shadow:0 2px 14px rgba(60,20,30,.07);padding:20px}
+h2{font-size:1.2rem}
+select,input,textarea{border-radius:10px;padding:11px;transition:border-color .2s,box-shadow .2s}
+select:focus,input:focus,textarea:focus{border-color:#7a1424;box-shadow:0 0 0 3px rgba(122,20,36,.15)}
+.btn{border-radius:10px;background:linear-gradient(135deg,#8c1a2d,#6a1020);box-shadow:0 3px 8px rgba(122,20,36,.3);transition:transform .15s,box-shadow .15s}
+.btn:hover:not(:disabled){transform:translateY(-1px)}
+.btn.alt{background:var(--card);box-shadow:none}
+.sos{display:flex;align-items:center;gap:16px;text-align:left;padding:18px 20px;border-radius:18px;background:linear-gradient(135deg,#d32f2f,#a31515);box-shadow:0 8px 24px rgba(198,40,40,.35);font-size:1rem;transition:transform .15s}
+.sos:hover{transform:translateY(-2px)}
+.sosi{flex:none;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#fff;color:#c62828;font-weight:900;font-size:1.1rem;animation:ring 2s infinite}
+.sos b{display:block;font-size:1.3rem}.sos small{display:block;font-weight:500;opacity:.92;font-size:.85rem;margin-top:2px}
+@keyframes ring{0%{box-shadow:0 0 0 0 rgba(255,255,255,.7)}100%{box-shadow:0 0 0 16px rgba(255,255,255,0)}}
+.welcome{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center;background:linear-gradient(120deg,#7a1424,#a3243a);color:#fff;border-radius:18px;padding:18px 22px;margin-bottom:14px;box-shadow:0 8px 22px rgba(122,20,36,.28)}
+.welcome h2{margin:0;font-size:1.4rem}.welcome p{margin:2px 0 0;opacity:.9;font-size:.9rem}
+.pill{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.35);padding:6px 12px;border-radius:99px;font-size:.8rem;font-weight:700}
+.login{display:grid;grid-template-columns:1.1fr 1fr;max-width:860px;margin:36px auto;border-radius:22px;overflow:hidden;box-shadow:0 20px 50px rgba(60,10,25,.25);background:var(--card)}
+.hero{padding:36px 30px;color:#fff;background:linear-gradient(150deg,#4d0b17,#7a1424 55%,#a3243a)}
+.hero h2{font-size:1.9rem;margin:0 0 8px;color:#fff}.hero p{opacity:.92;margin:0}
+.hero ul{list-style:none;padding:0;margin:20px 0 0}.hero li{padding:6px 0 6px 28px;position:relative;font-size:.93rem}
+.hero li::before{content:"✓";position:absolute;left:0;color:#e0a526;font-weight:900}
+.lcard{padding:36px 30px;align-self:center}.lcard h2{margin-bottom:2px}
+@media(max-width:700px){.login{grid-template-columns:1fr;margin:14px}}
+.tag{padding:3px 10px}
+.tag.s-new{background:#c62828;color:#fff}.tag.s-ack{background:#9a5b00;color:#fff}.tag.s-way{background:#1f5fa8;color:#fff}.tag.s-done{background:#1b7a45;color:#fff}
+.stat{border-radius:16px;border-top:4px solid var(--maroon);box-shadow:0 2px 12px rgba(60,20,30,.07)}
+.stat:nth-child(1){border-top-color:#1f5fa8}.stat:nth-child(2){border-top-color:#c62828}.stat:nth-child(3){border-top-color:#1b7a45}.stat:nth-child(4){border-top-color:#e0a526}
+.stat b{font-size:2rem}
+.inc{transition:transform .15s,box-shadow .15s}.inc:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(60,20,30,.12)}
+.barrow i{height:16px;border-radius:99px;background:linear-gradient(90deg,var(--maroon),var(--gold))}
+.empty{border:2px dashed var(--line);border-radius:14px;padding:30px}
+.stu{padding:10px 4px}.stu span:first-child{font-weight:600}
+.foot{text-align:center;color:var(--mute);font-size:.8rem;padding:6px 16px 28px}
+section:not([hidden]){animation:in .3s ease}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+@media(prefers-reduced-motion:reduce){.sosi,section:not([hidden]){animation:none}.btn,.inc,.sos{transition:none}}
+.bar button{display:flex;align-items:center;gap:7px}
+.bar svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+header h1::before{content:"";width:36px;height:36px;border:1px solid rgba(255,255,255,.45);border-radius:50%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4'/%3E%3C/svg%3E") center/20px no-repeat}
+header .top>div:first-child{position:relative;padding-left:50px}
+header h1::before{position:absolute;left:0;top:50%;transform:translateY(-50%)}
+header p{margin-left:0}
+</style>
+</head>
+<body>
+<header><div class="top"><div><h1>PUP-ALERT</h1><p>Campus incident reporting and response · PUP Calauan (demo prototype)</p></div><div class="who" id="who" hidden><span id="wn"></span><button class="btn alt" id="out">Log out</button></div></div></header>
+<div class="login" id="login"><div class="hero"><h2>PUP-ALERT</h2><p>Integrated campus incident reporting and immediate response for PUP Calauan.</p><ul><li>One-tap emergency and incident reporting</li><li>Instant alerts to instructors and offices</li><li>Automatic escalation until someone responds</li><li>Live incident board and campus broadcasts</li></ul></div><div class="lcard">
+ <h2>Welcome back</h2><p class="meta">Log in with your campus account.</p>
+ <form id="lf">
+  <label for="lu">Username</label><input id="lu" autocomplete="username" required>
+  <label for="lp">Password</label><input id="lp" type="password" autocomplete="current-password" required>
+  <p class="err" id="lerr" role="alert"></p>
+  <button class="btn" type="submit">Log in</button>
+ </form>
+</div></div>
+<nav class="bar" role="tablist" id="tabs" hidden></nav>
+<main id="app" hidden>
+<div class="welcome" id="welcome"></div>
+<div id="bcs"></div>
+
+<section id="t-report">
+ <button class="sos" id="sos"><span class="sosi">SOS</span><span><b>Emergency</b><small>Tap to alert security, clinic and administrators with your location</small></span></button>
+ <div class="card">
+  <h2>Report an incident</h2>
+  <div class="row">
+   <div><label for="type">Incident type</label><select id="type"></select></div>
+   <div><label for="bld">Building</label><select id="bld"></select></div>
+  </div>
+  <div class="row">
+   <div><label for="room">Room (or scan its QR code)</label><select id="room"></select></div>
+   <div><label for="photo">Photo (optional)</label><input id="photo" type="file" accept="image/*"></div>
+  </div>
+  <label for="note">What happened?</label>
+  <textarea id="note" rows="3" placeholder="Short note, for example: student fainted near the door"></textarea>
+  <label><input id="anon" type="checkbox" style="width:auto"> Report anonymously (routed only to Guidance and OSAS)</label>
+  <div class="acts"><button class="btn" id="send">Send report</button><button class="btn alt" id="qr">Simulate QR scan</button></div>
+  <p id="msg" class="meta" role="status"></p>
+ </div>
+</section>
+
+<section id="t-board" hidden>
+ <div class="stats" id="stats"></div>
+ <div class="card" id="rolebox"><label for="role">Viewing as</label>
+  <select id="role"><option>Clinic</option><option>Security</option><option>Guidance and OSAS</option><option>Facilities</option><option>Administrator</option></select>
+  <p class="meta">Unacknowledged incidents escalate automatically. Demo timing: every 20 seconds (real use: every few minutes).</p></div>
+ <div id="board"></div>
+</section>
+
+<section id="t-bc" hidden>
+ <div class="card"><h2>Campus-wide broadcast</h2>
+  <label for="bt">Announcement</label>
+  <select id="bt"><option>Fire drill: evacuate to the open field now.</option><option>Earthquake drill: drop, cover, and hold.</option><option>Classes are suspended for today.</option><option>Lockdown: stay inside and lock your doors.</option></select>
+  <div class="acts"><button class="btn" id="bsend">Send broadcast</button><button class="btn alt" id="bclear">Clear broadcasts</button></div></div>
+ <div class="card"><h2>Evacuation roll call</h2>
+  <p class="meta">Instructor view for Room 201, Section BSIT 2-1. Mark each student safe.</p>
+  <div id="roll"></div>
+  <div class="acts"><button class="btn ok" id="allsafe">Mark all safe</button></div>
+  <p id="rollmsg" class="meta" role="status"></p></div>
+</section>
+
+<section id="t-an" hidden>
+ <div class="card"><h2>Analytics and history</h2><div id="an"></div></div>
+</section>
+</main>
+<footer class="foot">PUP-ALERT · Polytechnic University of the Philippines, Calauan Campus · Demo prototype</footer>
+
+<script>
+const TYPES=[["Medical (fainting, injury)","Clinic"],["Fire or smoke","Security"],["Electrical hazard","Facilities"],["Laboratory accident","Clinic"],["Security concern","Security"],["Harassment or bullying","Guidance and OSAS"],["Broken facility or leak","Facilities"]];
+const BLD={"Main Building":["101","102","201","202","203","204","301","302","303","304","Library","Admin's Office","Comp Lab","Speech Lab","TLE Lab","Canteen","Grounds"]};
+const SCHED={"Main Building|201":"Prof. Dela Cruz","Main Building|202":"Prof. Santos","Main Building|101":"Prof. Reyes","Science Laboratory|Lab 1":"Prof. Aquino","Science Laboratory|Lab 2":"Prof. Bautista","Annex|A1":"Prof. Garcia"};
+const DEPT={"Main Building":"Dept. Head, CCIS","Science Laboratory":"Dept. Head, Sciences","Annex":"Dept. Head, Education","Gymnasium":"Dept. Head, PE"};
+const LEVELS=["Instructor and department head","Office head and security","University administrator"];
+const STU=["Maria Lopez","Juan Ramos","Ana Cruz","Paolo Mendoza","Liza Tan","Mark Villanueva"];
+let S={inc:[],bc:[],safe:{},id:1};
+try{const r=localStorage.getItem("pupalert");if(r)S=JSON.parse(r)}catch(e){}
+const save=()=>{try{localStorage.setItem("pupalert",JSON.stringify(S))}catch(e){}};
+const $=i=>document.getElementById(i);
+const now=()=>new Date().toLocaleTimeString([],{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+let TABS=[];const ALL=["report","board","bc","an"];
+function buildTabs(){TABS=U.role=="admin"?[["report","<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 20h4L19 9l-4-4L4 16zM13 7l4 4'/></svg>Report"],["board","<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 6h16M4 12h16M4 18h16'/></svg>Live board"],["bc","<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 10v4h4l9 5V5l-9 5zM20 9v6'/></svg>Broadcast and roll call"],["an","<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 20h16M7 17v-5M12 17V6M17 17v-8'/></svg>Analytics"]]:[["report","<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M4 20h4L19 9l-4-4L4 16zM13 7l4 4'/></svg>Report"],["board","<svg viewBox='0 0 24 24' aria-hidden='true'><path d='M6 3h9l4 4v14H6zM9 12h7M9 16h7'/></svg>My reports"]];
+ $("tabs").innerHTML=TABS.map(([k,l],i)=>`<button role="tab" data-t="${k}" aria-selected="${i==0}">${l}</button>`).join("");ALL.forEach(x=>$("t-"+x).hidden=x!="report")}
+$("tabs").onclick=e=>{const k=e.target.dataset.t;if(!k)return;ALL.forEach(x=>{$("t-"+x).hidden=x!=k});[...$("tabs").children].forEach(b=>b.setAttribute("aria-selected",b.dataset.t==k));draw()};
+
+$("type").innerHTML=TYPES.map((t,i)=>`<option value="${i}">${t[0]}</option>`).join("");
+$("bld").innerHTML=Object.keys(BLD).map(b=>`<option>${b}</option>`).join("");
+const fillRooms=()=>{$("room").innerHTML=BLD[$("bld").value].map(r=>`<option>${r}</option>`).join("")};
+$("bld").onchange=fillRooms;fillRooms();
+$("qr").onclick=()=>{$("bld").value="Main Building";fillRooms();$("room").value="Comp Lab";$("msg").textContent="QR scanned: Main Building, Comp Lab filled in."};
+
+function create(typeIdx,bld,room,note,anon,sos){
+ const t=TYPES[typeIdx];const ins=SCHED[bld+"|"+room];
+ const route=anon?"Guidance and OSAS":sos?"Security, Clinic, Administrator":t[1];
+ const i={id:S.id++,by:U.name,type:sos?"SOS emergency":t[0],bld,room,note,anon,route,status:"new",lvl:0,at:Date.now(),log:[[now(),"Report received. One shared record created."]],
+  ins:anon?null:(ins||"Nearest available instructor"),dept:anon?null:DEPT[bld],sos};
+ i.log.push([now(),anon?"Routed privately to Guidance and OSAS. Reporter identity hidden.":`Alerted via push, SMS, and email: ${i.ins}, ${i.dept}, ${route}.`]);
+ S.inc.unshift(i);save();return i}
+
+$("send").onclick=()=>{const i=create(+$("type").value,$("bld").value,$("room").value,$("note").value.trim(),$("anon").checked,false);
+ $("msg").textContent=`Report #${i.id} sent. Responders were alerted. You can follow it on the Live board.`;$("note").value=""};
+$("sos").onclick=()=>{const i=create(1,$("bld").value,$("room").value,"SOS pressed. Location attached.",false,true);i.type="SOS emergency";
+ $("msg").textContent=`SOS #${i.id} sent with your location (${i.bld}, ${i.room}) to security, clinic, and administrators.`};
+
+const ST={new:"New",ack:"Acknowledged",way:"On the way",done:"Resolved"};
+function act(id,s){if(!U||U.role!="admin")return;const i=S.inc.find(x=>x.id==id);i.status=s;i.log.push([now(),`${$("role").value}: ${ST[s]}`]);if(s=="done")i.resolvedAt=Date.now();save();draw()}
+$("board").onclick=e=>{const b=e.target.closest("[data-a]");if(b)act(b.dataset.id,b.dataset.a)};
+$("role").onchange=draw;
+
+function board(){
+ const A=S.inc.filter(i=>i.status!="done"),D=S.inc.filter(i=>i.status=="done");
+ const avg=D.length?Math.round(D.reduce((a,i)=>a+(i.resolvedAt-i.at),0)/D.length/1000):0;
+ $("stats").innerHTML=`<div class="stat"><b>${A.length}</b>Active</div><div class="stat"><b>${A.filter(i=>i.status=="new").length}</b>Unacknowledged</div><div class="stat"><b>${D.length}</b>Resolved</div><div class="stat"><b>${avg}s</b>Avg. time to resolve</div>`;
+ const role=$("role").value;
+ const vis=U.role=="student"?S.inc.filter(i=>i.by==U.name):S.inc.filter(i=>role=="Administrator"||i.route.includes(role)||i.sos);
+ $("board").innerHTML=vis.length?vis.map(i=>`<div class="card inc ${i.status} ${i.status=="new"?"pulse":""}">
+  <div class="top"><b>#${i.id} ${esc(i.type)}</b><span>${i.lvl?`<span class="tag red">Escalated: level ${i.lvl}</span> `:""}<span class="tag s-${i.status}">${ST[i.status]}</span></span></div>
+  <div class="meta">${esc(i.bld)}, ${esc(i.room)} · ${new Date(i.at).toLocaleTimeString()} · Routed to: ${esc(i.route)}</div>
+  ${i.note?`<div>${esc(i.note)}</div>`:""}
+  <div class="chan">${i.anon?"Anonymous report":`Notified: ${esc(i.ins)} and ${esc(i.dept)}`}${i.lvl?` · Now also: ${LEVELS[i.lvl]}`:""}</div>
+  <div class="acts">
+   <button class="btn alt" data-id="${i.id}" data-a="ack" ${i.status!="new"?"disabled":""}>Acknowledge</button>
+   <button class="btn go" data-id="${i.id}" data-a="way" ${i.status=="done"||i.status=="way"?"disabled":""}>On the way</button>
+   <button class="btn ok" data-id="${i.id}" data-a="done" ${i.status=="done"?"disabled":""}>Resolved</button></div>
+  <details><summary>Audit trail (${i.log.length})</summary>${i.log.map(l=>`<div>${l[0]} · ${esc(l[1])}</div>`).join("")}</details></div>`).join(""):'<div class="empty">No incidents for this office. Submit one from the Report tab.</div>'}
+
+function bcs(){$("bcs").innerHTML=S.bc.slice(0,3).map(b=>`<div class="bc" role="alert">Campus broadcast (${b[0]}): ${esc(b[1])}</div>`).join("")}
+$("bsend").onclick=()=>{S.bc.unshift([now(),$("bt").value]);save();draw()};
+$("bclear").onclick=()=>{S.bc=[];save();draw()};
+
+function roll(){
+ $("roll").innerHTML=STU.map(n=>`<div class="stu"><span>${n}</span><button class="btn ${S.safe[n]?"ok":"alt"}" data-n="${n}">${S.safe[n]?"Safe":"Mark safe"}</button></div>`).join("");
+ const m=STU.filter(n=>!S.safe[n]);
+ $("rollmsg").textContent=m.length?`Not yet accounted for: ${m.join(", ")}. Flagged as missing to administrators.`:"All students accounted for."}
+$("roll").onclick=e=>{const n=e.target.dataset.n;if(n){S.safe[n]=!S.safe[n];save();roll()}};
+$("allsafe").onclick=()=>{STU.forEach(n=>S.safe[n]=true);save();roll()};
+
+function an(){
+ const c={},h={};S.inc.forEach(i=>{c[i.type]=(c[i.type]||0)+1;const k=i.bld+", "+i.room;h[k]=(h[k]||0)+1});
+ const bars=(o,t)=>{const e=Object.entries(o).sort((a,b)=>b[1]-a[1]),m=e.length?e[0][1]:1;return`<h3>${t}</h3>`+(e.length?e.map(([k,v])=>`<div class="barrow"><span class="n">${esc(k)}</span><i style="width:${v/m*55}%"></i><b>${v}</b></div>`).join(""):'<div class="empty">No data yet. Reports will appear here.</div>')};
+ $("an").innerHTML=bars(c,"Most common incident types")+bars(h,"Hotspot buildings and rooms")}
+
+function draw(){if(!U)return;bcs();board();roll();an()}
+setInterval(()=>{let ch=false;S.inc.forEach(i=>{if(i.status=="new"&&i.lvl<2&&Date.now()-i.at>(i.lvl+1)*20000){i.lvl++;i.log.push([now(),`No response. Escalated to: ${LEVELS[i.lvl]}.`]);ch=true}});if(ch){save();draw()}},2000);
+const USERS={admin:{pw:"admin123",role:"admin",name:"Administrator"},student:{pw:"student123",role:"student",name:"Maria Lopez"},juan:{pw:"student123",role:"student",name:"Juan Ramos"}};
+let U=null;
+try{U=USERS[sessionStorage.getItem("pupuser")]||null}catch(e){}
+function welcome(){const h=new Date().getHours(),g=h<12?"Good morning":h<18?"Good afternoon":"Good evening",a=U.role=="admin";$("welcome").innerHTML=`<div><h2>${g}, ${esc(U.name.split(" ")[0])}</h2><p>${a?"You have full access to the live board, broadcasts, and analytics.":"Need help? Press SOS or send a report. Responders are alerted right away."}</p></div><span class="pill">${a?"Administrator":"Student"} · ${new Date().toLocaleDateString([],{weekday:"long",month:"long",day:"numeric"})}</span>`}
+function enter(){$("login").hidden=!!U;$("app").hidden=!U;$("tabs").hidden=!U;$("who").hidden=!U;document.body.classList.toggle("student",!!U&&U.role=="student");if(U){$("wn").textContent=U.name+" ("+U.role+")";buildTabs();welcome();draw()}}
+$("lf").onsubmit=e=>{e.preventDefault();const k=$("lu").value.trim().toLowerCase(),a=USERS[k];if(a&&a.pw==$("lp").value){U=a;try{sessionStorage.setItem("pupuser",k)}catch(x){}$("lerr").textContent="";$("lp").value="";enter()}else $("lerr").textContent="Wrong username or password. Please try again."};
+$("out").onclick=()=>{U=null;try{sessionStorage.removeItem("pupuser")}catch(e){}enter()};
+enter();
+</script>
+</body>
+</html>
